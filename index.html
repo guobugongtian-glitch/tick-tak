@@ -939,7 +939,7 @@ body.hideam .amh,body.hideam button.gr{display:none!important}
       <input id="er_d2" type="number" value="180" style="width:60px" oninput="drawEtsyRv()"> 日以上は <input id="er_p2" type="number" value="20" style="width:50px" oninput="drawEtsyRv()"> % 下げる</div>
     <div class="row sub">1本に残す利益 <input id="er_min" type="number" value="3000" style="width:80px" oninput="drawEtsyRv()"> 円　
       <label><input type="checkbox" id="er_recent" checked onchange="drawEtsyRv()"> <input id="er_rd" type="number" value="14" style="width:50px" oninput="drawEtsyRv()"> 日以内に下げた品は外す</label></div>
-    <p class="sub" style="margin:4px 0 0">利益＝（値段＋受け取る送料$<span id="er_shipusd"></span>）×為替×（1−Etsy手数料15%）−実送料<span id="er_ship"></span>円−仕入値。仕入値の無い品は出しません。新しい値段は手で直せます。</p>
+    <p class="sub" style="margin:4px 0 0">利益＝（値段＋受け取る送料（アメリカ）$<span id="er_shipusd"></span>）×為替×（1−Etsy手数料15%）−実送料<span id="er_ship"></span>円−仕入値。仕入値の無い品は出しません。新しい値段は手で直せます。</p>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="etsyRvCut()">✓した品をEtsyで値下げする</button><label class="sub"><input type="checkbox" id="er_all" onchange="document.querySelectorAll('.ercut').forEach(c=>c.checked=this.checked)"> 全部に✓</label><span class="sub" id="ercmsg" style="white-space:pre-wrap"></span></div>
     <div class="tbl"><table><thead><tr><th></th><th></th><th>品番</th><th>タイトル</th><th class="n">日数</th><th class="n">閲覧</th><th class="n">♡</th><th class="n">広告 表示/クリック/注文</th><th class="n">いまの値段</th><th class="n">新しい値段</th><th class="n">利益</th><th>前の値下げ</th></tr></thead><tbody id="erbody"></tbody></table></div>
   </div>
@@ -3153,7 +3153,8 @@ async function etsyCall(action,extra){ const {data,error}=await sb.functions.inv
 // Etsyの出品の見直し（2026-10-21）。出品はEtsyから読む（active_listings）、仕入値・状態はTick Takの商品から
 //   値下げの控えは items.etsy.cuts に [{on,from,to}] で残す（「◯日以内に下げた品は外す」に使う）
 const erEsc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ER_SHIP_USD=30, OLD_TITLE=/^(Near ?MINT|N ?MINT|MINT|Exc\+?\d?|\[)/i;
+// 受け取る送料：Etsyのアメリカ向けは$45を請求（2026-12-01 本人）
+const ER_SHIP_USD=45, OLD_TITLE=/^(Near ?MINT|N ?MINT|MINT|Exc\+?\d?|\[)/i;
 const erDec=t=>String(t||'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&');
 const erProfit=(p,c)=>Math.round((p+ER_SHIP_USD)*getS().fx*0.85-ETSY_SHIP-HANDLING-c);
 async function loadEtsyRv(){ ermsg.textContent='Etsyから出品を読んでいます…';
@@ -3388,7 +3389,7 @@ async function linkResearch(){ lkmsg.textContent=' 調べています…';
   lkmsg.textContent=` 型番なし${its.length}件のうち ${n}件をつなぎました（残り${its.length-n}件は合う型番が見つかりません）`; }
 
 // 新しい版が出ていたら自動で読み直す（スマホは前の画面を覚えたままになりやすいので）。開いたとき・アプリに戻ったときに確かめる
-const BUILD='20261118164313';
+const BUILD='20261201155726';
 async function checkBuild(){ if(BUILD==='dev'||location.protocol==='file:') return;
   try{ const v=(await (await fetch('version.txt?'+Date.now(),{cache:'no-store'})).text()).trim();
     if(v&&v!==BUILD&&!document.querySelector('dialog[open]')) location.replace(location.pathname+'?v='+encodeURIComponent(v)) }catch(e){} }
