@@ -2751,7 +2751,7 @@ async function loadPf(){
 async function saveCost(kno,el){ const v=el.value.trim(); const {error}=await sb.from('items').update({cost_jpy:v===''?null:Math.round(+v)}).eq('kno',kno);
   if(error){ el.style.outline='2px solid #e5342a'; el.title='保存できません：'+error.message; return } loadOrders(); }
 // eLogiの取込CSV（Etsyの注文）2026-10-20。決まり：注文種類=その他／HS 910211／申告単価＝商品代のみ（送料・税は除く、ショップのクーポンは割引後）
-//   電話＝数字だけ（アメリカの先頭の1は外す）、無ければ発送元 08026725538／アメリカは原産国・EORIは空欄、州は2文字／EUはIOSS（EtsyのIM3720000224）と原産国JP
+//   電話＝数字だけ（アメリカの先頭の1は外す）、無ければ発送元 08026725538／原産国はどの国もJapan、EORIは空欄、アメリカの州は2文字／EUはIOSS（EtsyのIM3720000224）／注文日は yyyy/mm/dd
 const ELTEL={}; // メッセージで来た電話番号（この画面を開いているあいだ覚えておく）
 // 一番上のあいさつ（空なら出さない）。友達用は build_friend.py が「みつ」にする
 const GREET_NAME='かほ';
@@ -2768,7 +2768,9 @@ async function elogiCsv(){
   const {data:its}=skus.length?await sb.from('items').select('kno,photos').in('kno',skus):{data:[]};
   const photo=Object.fromEntries((its||[]).map(i=>[String(i.kno),(i.photos||[])[0]||'']));
   const cn=new Intl.DisplayNames(['en'],{type:'region'});
-  const H=['注文種類','注文番号','注文日','SKU','商品画像URL','商品タイトル','数量','(必須)通貨(USD,EUR,GBP,AUD)','(必須)申告単価/個','購入者ID','受取人氏名','受取人会社名','(必須)電話番号','メールアドレス','国名','州コード/州名','市','郵便番号','(必須)住所１','住所２','住所３','HS/HTSコード','原産国','受取人 納税者ID（SIN/PCCC/RFC番号等）','プラットフォーム指定の事前徴収ID（IOSS/VAT番号等）','EORI番号'];
+  // 見出しはeLogiの最新テンプレートと1文字も違うとはじかれる（2026-12-15：重量・梱包サイズの4列が増え、必須の印も変わった）
+  const H=['(必須)注文種類(指定可能な値：ebay、amazon、rakuten、yahoo、その他)','注文番号','(必須)注文日(yyyy/mm/dd)','SKU','商品画像URL','(必須)商品タイトル','(必須)数量','(必須)通貨(USD,EUR,GBP,AUD)','(必須)申告単価/個','購入者ID','(必須)受取人氏名','受取人会社名','(必須)電話番号','メールアドレス','(必須)国名','州コード/州名','(必須)市','郵便番号','(必須)住所１','住所２','住所３','HS/HTSコード','原産国','受取人 納税者ID（SIN/PCCC/RFC番号等）','プラットフォーム指定の事前徴収ID（IOSS/VAT番号等）','EORI番号','重量(kg)','梱包後サイズ_縦(cm)','梱包後サイズ_横(cm)','梱包後サイズ_高さ(cm)'];
+  const PACK=['0.4','20','10','10']; // 梱包はいつも 0.4kg・20×10×10cm
   const rows=[], notes=[], noTel=[];
   for(const o of r.receipts){
     const c=o.country_iso, us=c==='US';
@@ -2779,9 +2781,9 @@ async function elogiCsv(){
     const tot=o.items.reduce((a,t)=>a+t.price*t.qty,0)||1;
     for(const t of o.items){
       const unit=Math.round((t.price*t.qty-o.discount*(t.price*t.qty)/tot)/t.qty*100)/100;
-      const row=['その他',o.receipt_id,o.created||'',t.sku,photo[t.sku]||'',t.title,t.qty,o.currency||'USD',unit.toFixed(2),'',o.name,'',tel,o.email,
+      const row=['その他',o.receipt_id,String(o.created||'').slice(0,10).replace(/-/g,'/'),t.sku,photo[t.sku]||'',t.title,t.qty,o.currency||'USD',unit.toFixed(2),'',o.name,'',tel,o.email,
         c?cn.of(c):'',us?String(o.state||'').toUpperCase().slice(0,2):(o.state||''),o.city,o.zip,o.first_line,o.second_line||'','','910211',
-        EU.includes(c)?'JP':'','',EU.includes(c)?'IM3720000224':c==='CH'?'CHE-373.086.513':'',''];
+        'Japan','',EU.includes(c)?'IM3720000224':c==='CH'?'CHE-373.086.513':'','',...PACK];
       rows.push(row);
       const miss=[[7,'通貨'],[8,'申告単価'],[12,'電話番号'],[18,'住所１'],[2,'注文日']].filter(([i])=>!String(row[i]||'').trim()||row[i]==='0.00').map(([,n])=>n);
       if(miss.length) notes.push(`${o.receipt_id}（${t.sku||'SKUなし'}）：空の必須項目＝${miss.join('・')}`);
